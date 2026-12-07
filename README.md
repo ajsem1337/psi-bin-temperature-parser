@@ -2,13 +2,31 @@
 
 ![Made with AI](https://raw.githubusercontent.com/ajsem1337/ajsem1337/main/assets/made-with-ai.svg)
 
-Small Python script to extract temperature logs from proprietary `.BIN` files
-produced by data loggers using `de c0 ba b0` record markers.
+`bin2csv` extracts temperature logs from proprietary `.BIN` files produced by
+data loggers using `de c0 ba b0` record markers. One program for Linux and
+Windows, no runtime dependencies.
 
-## Requirements
+Version 1.0 replaces the Python scripts, which stay unmaintained on the
+[`legacy-python`](https://github.com/ajsem1337/psi-bin-temperature-parser/tree/legacy-python)
+branch. Changes: [CHANGELOG.md](CHANGELOG.md).
 
-Python 3.9 or newer. Only the Python standard library is needed; no packages or
-API keys are required. Keep both scripts alongside `temperature_parser.py`.
+## Install
+
+Download the archive for your system from
+[GitHub Releases](https://github.com/ajsem1337/psi-bin-temperature-parser/releases)
+together with `SHA256SUMS`, check it and unpack it:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf psi-bin-temperature-parser-*-x86_64-linux.tar.gz
+```
+
+```powershell
+Get-FileHash .\psi-bin-temperature-parser-*-x86_64-windows.zip   # compare with SHA256SUMS
+Expand-Archive .\psi-bin-temperature-parser-*-x86_64-windows.zip
+```
+
+The Linux binary is statically linked and runs on any x86_64 distribution.
 
 ## Features
 
@@ -23,13 +41,13 @@ API keys are required. Keep both scripts alongside `temperature_parser.py`.
 ## Usage
 
 ```sh
-python3 bin2csv.py DATA.BIN out.csv
-python3 bin2csv_split.py DATA.BIN outprefix
+bin2csv DATA.BIN out.csv
+bin2csv --split DATA.BIN outprefix
 ```
 
 The second command produces names such as `outprefix_sensor_0000002a.csv`.
 The suffix is the sensor ID as eight lowercase hexadecimal digits; the ID in
-the CSV is decimal. Use `--help` on either script for argument help. Quote paths
+the CSV is decimal. `bin2csv --help` shows the arguments. Quote paths
 containing spaces. Output directories must already exist. Existing output CSVs
 are overwritten.
 
@@ -39,13 +57,15 @@ Both commands use these columns:
 time_utc_iso;unix_ts;sensor_id_u32;u16_a;u16_b;raw_id_u32;temp_c;tail_u32
 ```
 
-Timestamps use UTC with an explicit `+00:00` offset. Temperatures use a decimal
-point; when importing into a spreadsheet, select `;` as the separator and a
-locale that recognizes decimal points.
+Lines end with CRLF. Timestamps use UTC with an explicit `+00:00` offset.
+Temperatures are the logger's 32-bit values, written with the fewest digits
+that read back as exactly the same value (`21.3`, `21`, `-0.5`), never with an
+exponent; the decimal separator is a point. When importing into a spreadsheet, select `;` as
+the separator and a locale that recognizes decimal points.
 
 Exit codes: `0` for success, `1` for file/path errors, and `2` for no accepted
 measurements or invalid command arguments. If no measurements pass the filters,
-no output is written. File/path errors are reported to stderr without a traceback.
+no output is written. File/path errors are reported to stderr.
 Split export can leave earlier CSVs in place if a later file cannot be written.
 
 ## Inferred record format and limitations
@@ -76,15 +96,19 @@ accepted records are held in memory; very large logs may require substantial
 RAM. No real BIN samples are included in this repository; tests use synthetic
 records and cannot establish compatibility with every logger.
 
-The parser runs locally as ordinary Python code and does not send log data to
-an external service. Check the inferred binary format against known measurements
-before relying on exported readings.
+`bin2csv` runs locally and does not send log data anywhere. Check the inferred
+binary format against known measurements before relying on exported readings.
 
-## Tests
+## Development
 
 ```sh
-python3 -m unittest discover -s tests -v
+cargo test
+cargo build --release   # target/release/bin2csv
 ```
+
+Releases: pushing a `vX.Y.Z` tag that matches `Cargo.toml` makes GitHub Actions
+test and build the Linux and Windows binaries and create a **draft** release
+with the archives and `SHA256SUMS`; nothing is public until it is published.
 
 ---
 
