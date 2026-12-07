@@ -1,0 +1,21 @@
+[package]
+name = "psi-bin-temperature-parser"
+version = "1.0.0"
+edition = "2024"
+description = "Extract temperature measurements from logger BIN files to CSV"
+repository = "https://github.com/ajsem1337/psi-bin-temperature-parser"
+publish = false
+
+[[bin]]
+name = "bin2csv"
+path = "src/main.rs"
+
+[dependencies]
+# Whether an output path is the input file, also through a hard link; the
+# standard library cannot tell on Windows.
+same-file = "1.0.6"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

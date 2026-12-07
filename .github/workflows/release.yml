@@ -1,0 +1,78 @@
+name: Release
+# A vX.Y.Z tag matching Cargo.toml builds and tests the Linux (static, musl)
+# and Windows binaries and creates a draft release with the archives and
+# SHA256SUMS. Nothing is public until the draft is published.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  NAME: psi-bin-temperature-parser
+  BIN: bin2csv
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            platform: x86_64-linux
+            exe: ''
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: x86_64-windows
+            exe: .exe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag matches the version
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }} && rustup default stable
+      - run: cargo test --locked
+      - run: cargo build --locked --release --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.platform }}
+          path: target/${{ matrix.target }}/release/${{ env.BIN }}${{ matrix.exe }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+      - name: Archives and SHA256SUMS
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#v}"
+          linux="$NAME-$version-x86_64-linux"
+          windows="$NAME-$version-x86_64-windows"
+          mkdir dist "$linux" "$windows"
+          install -m755 "artifacts/x86_64-linux/$BIN" "$linux/"
+          install -m644 "artifacts/x86_64-windows/$BIN.exe" "$windows/"
+          for dir in "$linux" "$windows"; do cp README.md CHANGELOG.md "$dir/"; done
+          tar --owner=0 --group=0 --sort=name -czf "dist/$linux.tar.gz" "$linux"
+          zip -qrX "dist/$windows.zip" "$windows"
+          (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+          awk -v head="## $version" 'index($0, head) == 1 {found = 1; next} /^## / {found = 0} found' CHANGELOG.md > notes.md
+          test -s notes.md
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$NAME ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*
