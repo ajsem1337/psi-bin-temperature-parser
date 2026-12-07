@@ -135,6 +135,7 @@ fn the_input_is_never_overwritten() {
     let hard = dir.0.join("hard.csv");
     fs::hard_link(dir.input(), &hard).unwrap();
     fs::hard_link(dir.input(), dir.0.join("hard_sensor_0000002a.csv")).unwrap();
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut outputs = vec![dir.input(), hard];
     #[cfg(unix)]
     {
