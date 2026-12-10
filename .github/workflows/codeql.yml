@@ -1,6 +1,5 @@
 name: CodeQL
-# Advanced setup: CodeQL default setup does not offer Rust. Same query suite
-# (security-extended) as the default setup it replaces.
+# Advanced setup: actions and rust with the security-extended queries.
 on:
   push:
     branches: [main]
