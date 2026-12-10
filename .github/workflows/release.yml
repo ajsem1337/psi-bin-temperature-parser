@@ -1,7 +1,8 @@
 name: Release
 # A vX.Y.Z tag matching Cargo.toml builds and tests the Linux (static, musl)
-# and Windows binaries and creates a draft release with the archives and
-# SHA256SUMS. Nothing is public until the draft is published.
+# and Windows binaries and creates a draft release with the archives (with
+# LICENSE and THIRD-PARTY-LICENSES.txt) and SHA256SUMS. Nothing is public
+# until the draft is published.
 on:
   push:
     tags: ['v*']
@@ -57,6 +58,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
+      - name: Third-party licenses
+        run: |
+          set -eu
+          cargo install --locked cargo-about --version 0.9.3 --features cli
+          cargo about generate --locked --fail --target x86_64-unknown-linux-musl --target x86_64-pc-windows-msvc -o THIRD-PARTY-LICENSES.txt about.hbs
+          if grep -n MISSING-LICENSE-FILE THIRD-PARTY-LICENSES.txt; then exit 1; fi
       - name: Archives and SHA256SUMS
         run: |
           set -eu
@@ -66,7 +73,7 @@ jobs:
           mkdir dist "$linux" "$windows"
           install -m755 "artifacts/x86_64-linux/$BIN" "$linux/"
           install -m644 "artifacts/x86_64-windows/$BIN.exe" "$windows/"
-          for dir in "$linux" "$windows"; do cp README.md CHANGELOG.md "$dir/"; done
+          for dir in "$linux" "$windows"; do cp README.md CHANGELOG.md LICENSE THIRD-PARTY-LICENSES.txt "$dir/"; done
           tar --owner=0 --group=0 --sort=name -czf "dist/$linux.tar.gz" "$linux"
           zip -qrX "dist/$windows.zip" "$windows"
           (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
