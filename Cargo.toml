@@ -4,6 +4,7 @@ version = "1.0.0"
 edition = "2024"
 description = "Extract temperature measurements from logger BIN files to CSV"
 repository = "https://github.com/ajsem1337/psi-bin-temperature-parser"
+license = "MIT"
 publish = false
 
 [[bin]]
