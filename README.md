@@ -1,6 +1,7 @@
 # BIN temperature logger parser
 
 ![Made with AI](https://raw.githubusercontent.com/ajsem1337/ajsem1337/main/assets/made-with-ai.svg)
+[![CI](https://img.shields.io/github/actions/workflow/status/ajsem1337/psi-bin-temperature-parser/tests.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=F2C9DC&label=CI&labelColor=161B22)](https://github.com/ajsem1337/psi-bin-temperature-parser/actions/workflows/tests.yml)
 
 `bin2csv` extracts temperature logs from proprietary `.BIN` files produced by
 data loggers using `de c0 ba b0` record markers. One program for Linux and
