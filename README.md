@@ -4,7 +4,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/ajsem1337/psi-bin-temperature-parser/tests.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=F2C9DC&label=CI&labelColor=161B22)](https://github.com/ajsem1337/psi-bin-temperature-parser/actions/workflows/tests.yml)
 
 `bin2csv` extracts temperature logs to CSV from proprietary `.BIN` files made by data loggers that use
-`de c0 ba b0` record markers. One program for Linux and Windows, no runtime dependencies.
+`de c0 ba b0` record markers. Runs on Linux and Windows.
 
 ## Installation
 
@@ -37,16 +37,9 @@ The CSV uses `;` as the separator, a decimal point and UTC times. Existing outpu
 The record format is inferred, not taken from a vendor specification. Compare the results with known
 measurements before relying on them. Columns, exit codes, format and limits: [reference](https://github.com/ajsem1337/psi-bin-temperature-parser/blob/main/docs/reference.md).
 
-## Development
+## License
 
-```sh
-cargo test
-cargo build --release   # target/release/bin2csv
-```
-
-Pushing a `vX.Y.Z` tag that matches `Cargo.toml` builds a draft release. Changes: [CHANGELOG.md](CHANGELOG.md).
-The Python version stays unmaintained on the
-[`legacy-python`](https://github.com/ajsem1337/psi-bin-temperature-parser/tree/legacy-python) branch.
+MIT: [LICENSE](LICENSE).
 
 ---
 
